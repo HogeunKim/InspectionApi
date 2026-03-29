@@ -1,0 +1,42 @@
+spring:
+    application:
+        name: INSPECTION_API
+    profiles:
+        # logback-spring.xml 의 <springProfile name="dev, local"> 과 맞춰 기동 시 콘솔·파일 로깅이 적용되게 함
+        active: local
+    datasource:
+        url: jdbc:mariadb://43.203.238.74:3306/ProductionDB
+        driver-class-name: org.mariadb.jdbc.Driver
+        username: manager
+        password: Autoit2024@#$
+    jpa:
+        # open-in-view: false
+        # generate-ddl: true
+        # show-sql: true
+        open-in-view: false
+        properties:
+            hibernate:
+                show_sql: false
+                format_sql: false
+                use_sql_comments: false
+            logging:
+                level:
+                org:
+                    hibernate:
+                        type:
+                        descriptor:
+                            sql: info
+    jmx:
+        enabled: false
+        # default-domain: com.autoit.hds.api.product
+
+
+server:
+    port: 9400
+logging:
+  register-shutdown-hook: true
+  level:
+    root: warn
+    org.hibernate: warn     # JPA/Hibernate 로그
+    com.zaxxer.hikari: debug # 커넥션 풀 로그
+    com.autoit.server.InspectionApi : info
