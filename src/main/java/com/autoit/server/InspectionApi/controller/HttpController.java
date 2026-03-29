@@ -7,13 +7,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.autoit.server.InspectionApi.dto.DeviceUpdateDTO;
 import com.autoit.server.InspectionApi.dto.FactoryDTO;
@@ -35,6 +35,7 @@ import com.autoit.server.InspectionApi.exception.DuplicateNameException;
 import com.autoit.server.InspectionApi.service.DbService;
 import com.autoit.server.InspectionApi.util.Util;
 
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.extern.slf4j.Slf4j;
 
 //------------------------------------------------------------------------------------------------//
@@ -42,16 +43,15 @@ import lombok.extern.slf4j.Slf4j;
 //------------------------------------------------------------------------------------------------//
 
 @Slf4j
-@Controller
+@RestController
 public class HttpController {
     @Autowired
     private DbService dbService;
 
-    private static final String SERVER_URL_STATUS_API = "http://localhost:9100";
-
     // ------------------------------------------------------------------------------------------------//
     //
     // ------------------------------------------------------------------------------------------------//
+    @Operation(summary = "공장 정보 수정", description = "FactoryDTO로 공장을 갱신합니다. 중복 이름이면 400과 메시지 본문을 반환합니다.")
     @PutMapping("/factory/update")
     public ResponseEntity<String> putFactory(@RequestBody FactoryDTO dto) {
         try {

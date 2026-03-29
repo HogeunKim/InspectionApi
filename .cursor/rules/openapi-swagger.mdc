@@ -1,0 +1,40 @@
+---
+description: SpringDoc OpenAPI(Swagger) 문서 유지 규칙 (InspectionApi)
+alwaysApply: true
+---
+
+# OpenAPI / Swagger
+
+- 이 프로젝트는 **Spring Boot 3** + **springdoc-openapi**(`springdoc-openapi-starter-webmvc-ui`)로 문서를 노출한다.
+- **접속**: Swagger UI는 `http://<server.address>:<server.port>/swagger-ui.html`(또는 `/swagger-ui/index.html`), 스펙 JSON은 `/v3/api-docs`. **Try it out**은 `api.docs.server-url`, 문서 **버전**은 `api.docs.version`(가능하면 `pom.xml` `<version>`과 동일).
+- API를 추가·변경할 때 **컨트롤러에 반영**: `@Tag`(그룹), `@Operation`(요약/설명), 필요 시 `@Parameter`, `@ApiResponse` / `@ApiResponses`(200·400 등).
+- 요청/응답 본문이 JSON 문자열(`ResponseEntity<String>` + Gson)이면, 설명에 **실제 형식(JSON 배열/객체, 필드 의미)** 을 적어 둔다.
+- `index`, 쿼리 파라미터 조합, 에러 시 HTTP 상태·본문 규칙이 있으면 **문서 설명과 코드를 함께** 맞춘다.
+- 운영에서 UI를 끌 때는 `application.yaml` 주석 예시처럼 `springdoc.swagger-ui.enabled` / `springdoc.api-docs.enabled`를 프로필별로 제어한다.
+- Spring Boot 버전을 올릴 때는 **springdoc 버전 호환표**를 확인한다(현재 pom 주석 기준 유지).
+
+## 문서가 안 바뀔 때
+
+- **애플리케이션 재시작** 후 확인. 원격/서비스로 띄운 경우 **최신 빌드(JAR) 재배포** 여부 확인.
+- 브라우저 **강력 새로고침**(Ctrl+F5) 또는 개발자도구에서 캐시 비활성화 후 `/swagger-ui.html` 재접속.
+- 스펙 원문 `GET /v3/api-docs` JSON에 `default`·`description`이 들어왔는지 직접 확인(UI 문제와 구분).
+- `application.yaml`의 `springdoc.cache.disabled`(개발 시 true)로 스펙 캐시 무효화.
+
+## Maven으로 OpenAPI JSON(`docs/generated/openapi.json`) 갱신
+
+- **왜 `compile`/`package`만으로는 안 되나**: springdoc 스펙은 **실행 중인 앱**의 `/v3/api-docs`에서 나온다. 컴파일만으로는 컨트롤러가 JVM에 올라가지 않아 동일 JSON을 만들 수 없다.
+- **어느 단계에서 하면 되나**: **`integration-test` 페이즈** — `pre-integration-test`에서 Spring Boot **기동** → 같은 페이즈 흐름에서 **`springdoc-openapi-maven-plugin:generate`** 가 HTTP로 스펙을 받아 파일로 씀 → `post-integration-test`에서 **종료**. 전체는 보통 **`mvn verify -Pexport-openapi`** 로 한 번에 수행한다 (`package`는 `integration-test`를 실행하지 않음).
+- **명령**: `mvn clean verify -Pexport-openapi` (또는 이미 컴파일된 상태면 `mvn verify -Pexport-openapi`). 결과물: `docs/generated/openapi.json`.
+- **전제**: 이 프로필은 빌드 중 앱을 띄우므로 **DB(`application.yaml` datasource)에 연결 가능**해야 한다. CI에서 막히면 전용 프로필·H2 등으로 분리 검토.
+- **포트**: `pom.xml`의 `openapi.export.port`(기본 **19400**, 로컬 `server.port`와 겹치지 않게 둠) + `jvmArguments`로 `server.address=127.0.0.1` — 플러그인은 `http://127.0.0.1:${openapi.export.port}/v3/api-docs` 로 수집한다.
+- **Cursor 적용**: API/어노테이션·`api.docs.*` 변경 후 배포용 정적 스펙을 맞출 때 위 명령을 안내하거나, 사용자가 “스웨거 문서 파일 갱신”을 요청하면 `verify -Pexport-openapi`와 산출 경로를 제안한다.
+
+## 이 룰이 쓰이는 경우 (정리)
+
+| 상황 | 룰에서 다루는 내용 |
+|------|-------------------|
+| 컨트롤러에 API 추가·수정 | `@Tag`/`@Operation` 등 + 필요 시 `verify -Pexport-openapi`로 `openapi.json` 동기화 |
+| 서버 URL·문서 버전 변경 | `application.yaml`의 `api.docs.server-url`, `api.docs.version` + `OpenApiConfig` |
+| 로컬/배포 후 Swagger가 옛날처럼 보임 | 재기동, 캐시, `/v3/api-docs` 직접 확인 |
+| JAR 배포 시 문서 동기화 | 런타임은 JAR 내 springdoc가 `/v3/api-docs` 제공; **저장소에 남길 JSON**은 `export-openapi` 프로필 |
+| `clean compile package`만 하는 팀 | **정적 `openapi.json` 갱신은 포함되지 않음** — 필요 시 `verify -Pexport-openapi`를 빌드 파이프라인에 추가 |

@@ -48,8 +48,9 @@
 
     <springProfile name="prod">
         <root level="INFO">
+            <appender-ref ref="ASYNC_CONSOLE"/>
             <appender-ref ref="ASYNC_FILE"/>
-            </root>
+        </root>
     </springProfile>
 
     <logger name="org.apache.ibatis" level="INFO" additivity="false">

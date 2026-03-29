@@ -1,9 +1,32 @@
+# API 문서(SpringDoc): Try it out 서버 URL · 버전은 pom.xml <version> 과 맞출 것
+api:
+    docs:
+        server-url: http://42.203.238.74:9310
+        version: 1.2.1-alpha
+
+# SpringDoc OpenAPI / Swagger UI
+# 운영 등에서 UI·스펙 비활성화 예시:
+# springdoc:
+#   swagger-ui:
+#     enabled: false
+#   api-docs:
+#     enabled: false
+springdoc:
+    api-docs:
+        path: /v3/api-docs
+        enabled: true
+    swagger-ui:
+        enabled: true
+    # 개발 시 스펙 캐시 끄기(문서가 안 바뀌는 것처럼 보일 때). 운영은 false 권장
+    cache:
+        disabled: true
+
 spring:
     application:
         name: INSPECTION_API
     profiles:
-        # logback-spring.xml 의 <springProfile name="dev, local"> 과 맞춰 기동 시 콘솔·파일 로깅이 적용되게 함
-        active: local
+        # EC2·운영: 환경 변수 SPRING_PROFILES_ACTIVE=prod (미설정 시 local)
+        active: ${SPRING_PROFILES_ACTIVE:local}
     datasource:
         url: jdbc:mariadb://43.203.238.74:3306/ProductionDB
         driver-class-name: org.mariadb.jdbc.Driver
@@ -19,20 +42,13 @@ spring:
                 show_sql: false
                 format_sql: false
                 use_sql_comments: false
-            logging:
-                level:
-                org:
-                    hibernate:
-                        type:
-                        descriptor:
-                            sql: info
     jmx:
         enabled: false
         # default-domain: com.autoit.hds.api.product
 
 
 server:
-    port: 9400
+    port: 9310
 logging:
   register-shutdown-hook: true
   level:

@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.autoit.server</groupId>
 	<artifactId>InspectionApi</artifactId>
-	<version>1.1.0-alpha</version>
+	<version>1.2.1-alpha</version>
 	<name>InspectionApi</name>
 	<description>Demo project for Spring Boot</description>
 	<url/>
@@ -28,6 +28,10 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Spring Boot 3.3.x 호환: https://springdoc.org/ -->
+		<springdoc.version>2.6.0</springdoc.version>
+		<!-- export-openapi: 로컬 기동 server.port(9310)와 충돌 방지 -->
+		<openapi.export.port>19400</openapi.export.port>
 	</properties>
 	<dependencies>
 		<!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-data-jpa -->
@@ -39,14 +43,15 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-jdbc</artifactId>
 		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-web-services</artifactId>
-		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
 		</dependency>
 
 		<dependency>
@@ -92,5 +97,58 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- 정적 스펙: mvn verify -Pexport-openapi → docs/generated/openapi.json (앱 기동·DB 연결 필요) -->
+		<profile>
+			<id>export-openapi</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-maven-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>spring-boot-pre-integration-test</id>
+								<goals>
+									<goal>start</goal>
+								</goals>
+								<phase>pre-integration-test</phase>
+							</execution>
+							<execution>
+								<id>spring-boot-post-integration-test</id>
+								<goals>
+									<goal>stop</goal>
+								</goals>
+								<phase>post-integration-test</phase>
+							</execution>
+						</executions>
+						<configuration>
+							<jvmArguments>-Dserver.address=127.0.0.1 -Dserver.port=${openapi.export.port}</jvmArguments>
+						</configuration>
+					</plugin>
+					<plugin>
+						<groupId>org.springdoc</groupId>
+						<artifactId>springdoc-openapi-maven-plugin</artifactId>
+						<version>1.5</version>
+						<executions>
+							<execution>
+								<id>generate-openapi-doc</id>
+								<goals>
+									<goal>generate</goal>
+								</goals>
+								<phase>integration-test</phase>
+							</execution>
+						</executions>
+						<configuration>
+							<apiDocsUrl>http://127.0.0.1:${openapi.export.port}/v3/api-docs</apiDocsUrl>
+							<outputFileName>openapi.json</outputFileName>
+							<outputDir>${project.basedir}/docs/generated</outputDir>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

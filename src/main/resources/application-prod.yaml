@@ -1,0 +1,11 @@
+# 운영(EC2): java -jar ... --spring.profiles.active=prod
+# 또는 export SPRING_PROFILES_ACTIVE=prod
+logging:
+  level:
+    root: warn
+    com.zaxxer.hikari: warn
+    com.autoit.server.InspectionApi: info
+
+springdoc:
+  cache:
+    disabled: false

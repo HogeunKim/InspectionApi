@@ -6,7 +6,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -33,8 +32,6 @@ import com.autoit.server.InspectionApi.dto.update.UpdateMainDTO;
 import com.autoit.server.InspectionApi.dto.update.UpdateTypeDTO;
 import com.autoit.server.InspectionApi.entity.DeviceMainEntity;
 import com.autoit.server.InspectionApi.entity.FactoryEntity;
-import com.autoit.server.InspectionApi.entity.InstallDetailEntity;
-import com.autoit.server.InspectionApi.entity.InstallMainEntity;
 import com.autoit.server.InspectionApi.entity.MakeSnEntity;
 import com.autoit.server.InspectionApi.entity.ModelEntity;
 import com.autoit.server.InspectionApi.entity.ModelTypeEntity;
@@ -55,17 +52,11 @@ import com.autoit.server.InspectionApi.entity.update.UpdateTypeEntity;
 import com.autoit.server.InspectionApi.exception.DbDataNotFoundException;
 import com.autoit.server.InspectionApi.exception.DuplicateNameException;
 import com.autoit.server.InspectionApi.repository.RepoDeviceMain;
-import com.autoit.server.InspectionApi.repository.RepoDeviceStatus;
 import com.autoit.server.InspectionApi.repository.RepoFactory;
-import com.autoit.server.InspectionApi.repository.RepoFw;
-import com.autoit.server.InspectionApi.repository.RepoInstallDetail;
-import com.autoit.server.InspectionApi.repository.RepoInstallMain;
 import com.autoit.server.InspectionApi.repository.RepoMakeSn;
 import com.autoit.server.InspectionApi.repository.RepoModel;
 import com.autoit.server.InspectionApi.repository.RepoModelType;
 import com.autoit.server.InspectionApi.repository.RepoProjectMain;
-import com.autoit.server.InspectionApi.repository.RepoRefImage;
-import com.autoit.server.InspectionApi.repository.RepoSnapshot;
 import com.autoit.server.InspectionApi.repository.RepoVehicleType;
 import com.autoit.server.InspectionApi.repository.prod.RepoProdDay;
 import com.autoit.server.InspectionApi.repository.prod.RepoProdMain;
@@ -93,35 +84,16 @@ public class DbServiceImpl implements DbService {
     RepoDeviceMain repoDeviceMain;
 
     @Autowired
-    RepoDeviceStatus repoDeviceStatus;
-
-    @Autowired
     RepoModel repoModel;
 
     @Autowired
     RepoModelType repoModelType;
 
     @Autowired
-    RepoInstallMain repoInstallMain;
-
-    @Autowired
-    RepoRefImage repoRefImage;
-
-    @Autowired
-    RepoSnapshot repoSnapshot;
-
-    @Autowired
-    RepoFw repoFw;
-
-    @Autowired
     RepoFactory repoFactory;
 
     @Autowired
     RepoProjectMain repoProjectMain;
-
-    @Autowired
-    RepoInstallDetail repoInstallDetail;
-
     // new
     @Autowired
     RepoVehicleType repoVehicleType;
@@ -251,83 +223,6 @@ public class DbServiceImpl implements DbService {
     //
     // --------------------------------------------------------------------------------------------//
     @Override
-    public List<DeviceInfo> getHdsRackInfo(List<Integer> projectList) throws DbDataNotFoundException {
-        List<DeviceInfo> listDeviceInfo = new ArrayList<>();
-
-        List<ProjectMainEntity> findProjectList;
-        List<InstallMainEntity> findInstallListRack;
-
-        if (projectList == null) {
-            findProjectList = repoProjectMain.findAll();
-        } else {
-            findProjectList = repoProjectMain.findByIdIn(projectList);
-        }
-
-        findInstallListRack = repoInstallMain.findByProjectIdInAndDeviceLevel(findProjectList, 1); // Rack 조회
-
-        findInstallListRack.forEach(hds -> {
-            DeviceInfo deviceInfo = new DeviceInfo();
-            deviceInfo.setFactoryId(hds.getProjectId().getFactoryId().getId());
-            deviceInfo.setFactoryName(hds.getProjectId().getFactoryId().getName());
-            deviceInfo.setHdsRackId(hds.getDeviceId().getId());
-            deviceInfo.setHdsRackSerialNum(hds.getDeviceId().getSerialNumber());
-
-            listDeviceInfo.add(deviceInfo);
-        });
-
-        return listDeviceInfo;
-    }
-
-    // --------------------------------------------------------------------------------------------//
-    //
-    // --------------------------------------------------------------------------------------------//
-    @Override
-    public List<DeviceInfo> getModInfo(List<Integer> projectList) throws DbDataNotFoundException {
-        List<DeviceInfo> listDeviceInfo = new ArrayList<>(); // 초기화
-
-        List<ProjectMainEntity> findProjectList;
-        List<InstallMainEntity> findInstallListRack;
-        List<InstallMainEntity> findInstallListSet;
-
-        if (projectList == null) {
-            findProjectList = repoProjectMain.findAll();
-        } else {
-            findProjectList = repoProjectMain.findByIdIn(projectList);
-        }
-
-        findInstallListRack = repoInstallMain.findByProjectIdInAndDeviceLevel(findProjectList, 1); // Rack 조회
-        findInstallListSet = repoInstallMain.findByProjectIdInAndDeviceLevel(findProjectList, 2); // mod 조회
-
-        findInstallListRack.forEach(hds -> {
-            findInstallListSet.stream()
-                    .filter(mod -> mod.getDeviceUpperId() == hds.getDeviceId().getId())
-                    .forEach(mod -> {
-                        DeviceInfo deviceInfo = new DeviceInfo();
-                        deviceInfo.setFactoryId(mod.getProjectId().getFactoryId().getId());
-                        deviceInfo.setFactoryName(mod.getProjectId().getFactoryId().getName());
-                        deviceInfo.setHdsRackId(hds.getDeviceId().getId());
-                        deviceInfo.setHdsRackSerialNum(hds.getDeviceId().getSerialNumber());
-                        deviceInfo.setModId(mod.getDeviceId().getId());
-                        deviceInfo.setModSerialNum(mod.getDeviceId().getSerialNumber());
-                        deviceInfo.setModTitle(mod.getDeviceId().getTitleName());
-                        deviceInfo.setCpuId(mod.getDeviceId().getCpuId());
-                        deviceInfo.setPcbId(mod.getDeviceId().getPcbId());
-
-                        listDeviceInfo.add(deviceInfo);
-                    });
-        });
-
-        if (listDeviceInfo.isEmpty()) {
-            throw new DbDataNotFoundException("No device information found.");
-        }
-
-        return listDeviceInfo;
-    }
-
-    // --------------------------------------------------------------------------------------------//
-    //
-    // --------------------------------------------------------------------------------------------//
-    @Override
     public DeviceInfo getModInfo(String serialNum) throws DbDataNotFoundException {
         // DeviceMain 조회.
         DeviceInfo deviceInfo = new DeviceInfo();
@@ -374,6 +269,24 @@ public class DbServiceImpl implements DbService {
         return deviceInfo;
     }
 
+    @Override
+    public List<DeviceInfo> getHdsRackInfo(List<Integer> projectList) throws DbDataNotFoundException {
+        log.warn("getHdsRackInfo(List): not implemented — project-device query missing");
+        return new ArrayList<>();
+    }
+
+    @Override
+    public List<DeviceInfo> getModInfo(List<Integer> projectList) throws DbDataNotFoundException {
+        log.warn("getModInfo(List): not implemented — project-device query missing");
+        return new ArrayList<>();
+    }
+
+    @Override
+    public List<DeviceInfo> getCamInfo(List<Integer> list) {
+        log.warn("getCamInfo(List): not implemented — project-device query missing");
+        return new ArrayList<>();
+    }
+
     // --------------------------------------------------------------------------------------------//
     //
     // --------------------------------------------------------------------------------------------//
@@ -392,75 +305,6 @@ public class DbServiceImpl implements DbService {
         System.out.println(resultList.toString());
 
         return resultList;
-    }
-
-    // --------------------------------------------------------------------------------------------//
-    //
-    // --------------------------------------------------------------------------------------------//
-    @Override
-    public List<DeviceInfo> getCamInfo(List<Integer> projectList) {
-        List<ProjectMainEntity> findProjectList = repoProjectMain.findByIdIn(projectList);
-        List<InstallMainEntity> findInstallList1 = repoInstallMain.findByProjectIdInAndDeviceLevel(findProjectList, 1); // Rack
-                                                                                                                        // 조회
-        List<InstallMainEntity> findInstallList2 = repoInstallMain.findByProjectIdInAndDeviceLevel(findProjectList, 2); // mod
-                                                                                                                        // 조회
-        List<InstallMainEntity> findInstallList3 = repoInstallMain.findByProjectIdInAndDeviceLevel(findProjectList, 3); // Cam
-                                                                                                                        // 조회
-        List<InstallDetailEntity> findInstallDetailList = repoInstallDetail.findByInstallMainIdIn(findInstallList3);
-
-        System.out.println("!!!!!!!!!!!!!!!!!!!!!!!!!!");
-        System.out.println(findInstallDetailList.toString());
-        System.out.println("!!!!!!!!!!!!!!!!!!!!!!!!!!");
-
-        List<DeviceInfo> list = new ArrayList();
-
-        for (InstallMainEntity rack : findInstallList1) {
-            findInstallList2.stream()
-                    .filter(mod -> mod.getDeviceUpperId().equals(rack.getDeviceId().getId()))
-                    .forEach(mod -> {
-
-                        findInstallList3.stream()
-                                .filter(cam -> cam.getDeviceUpperId().equals(mod.getDeviceId().getId()))
-                                .forEach(cam -> {
-                                    // System.out.println(cam);
-                                    findInstallDetailList.stream()
-                                            .filter(camDetail -> camDetail.getInstallMainId().getId() == cam.getId())
-                                            .forEach(camDetail -> {
-                                                System.out.println(camDetail);
-                                                DeviceInfo info = new DeviceInfo();
-                                                info.setFactoryId(mod.getProjectId().getFactoryId().getId());
-                                                info.setFactoryName(mod.getProjectId().getFactoryId().getName());
-
-                                                info.setProjectId(mod.getProjectId().getId());
-                                                info.setProjectName(mod.getProjectId().getName());
-
-                                                info.setHdsRackId(rack.getDeviceId().getId());
-                                                info.setHdsRackSerialNum(rack.getDeviceId().getSerialNumber());
-
-                                                // genes007
-                                                // info.setModId(rack.getDeviceId().getId());
-                                                // info.setModSerialNum(rack.getDeviceId().getSerialNumber());
-                                                info.setModId(mod.getDeviceId().getId());
-                                                info.setModSerialNum(mod.getDeviceId().getSerialNumber());
-
-                                                info.setCamId(cam.getDeviceId().getId());
-                                                info.setCamSerialNum(cam.getDeviceId().getSerialNumber());
-                                                info.setCamNum(camDetail.getCamNum());
-
-                                                // 250908
-                                                info.setLineNum(camDetail.getLineNum());
-
-                                                info.setAxisX(mod.getX());
-                                                info.setAxisY(mod.getY());
-                                                info.setStatus(mod.getStatus());
-
-                                                list.add(info);
-                                            });
-                                });
-                    });
-        }
-
-        return list;
     }
 
     // --------------------------------------------------------------------------------------------//
@@ -598,75 +442,28 @@ public class DbServiceImpl implements DbService {
     }
 
     // --------------------------------------------------------------------------------------------//
-    //
+    // install (JPA 엔티티/리포지토리 미구성 — 컴파일 및 API 스펙용 스텁)
     // --------------------------------------------------------------------------------------------//
     @Override
     public boolean updateInstallMain(InstallUpdateDTO dto) {
-        ProjectMainEntity projectMainentity = repoProjectMain.findById(dto.getProjectId()).get();
-        DeviceMainEntity deviceMainEntity = repoDeviceMain.findById(dto.getDeviceId()).get();
-
-        if (projectMainentity == null || deviceMainEntity == null)
-            return false;
-
-        if (dto.getIndex() == 1) // Insert.
-        {
-            InstallMainEntity entity = InstallMainEntity.builder()
-                    .deviceUpperId(dto.getDeviceUpperId())
-                    .scaleX(dto.getScaleX())
-                    .scaleY(dto.getScaleY())
-                    .status(dto.getStatus())
-                    .insertDatetime(Timestamp.valueOf(LocalDateTime.now()))
-                    .updateDatetime(null)
-                    .deviceLevel(dto.getDeviceLevel())
-                    .projectId(projectMainentity)
-                    .deviceId(deviceMainEntity)
-                    .isDelete(false)
-                    .build();
-            repoInstallMain.save(entity);
-        } else // update(index == 2).
-        {
-            InstallMainEntity entity = InstallMainEntity.builder()
-                    .id(dto.getId())
-                    .deviceUpperId(dto.getDeviceUpperId())
-                    .scaleX(dto.getScaleX())
-                    .scaleY(dto.getScaleY())
-                    .status(dto.getStatus())
-                    .insertDatetime(dto.getInsertDatetime())
-                    .updateDatetime(Timestamp.valueOf(LocalDateTime.now()))
-                    .deviceLevel(dto.getDeviceLevel())
-                    .projectId(projectMainentity)
-                    .deviceId(deviceMainEntity)
-                    .isDelete(false)
-                    .build();
-            repoInstallMain.save(entity);
-        }
-
-        return true;
+        log.warn("updateInstallMain: persistence not implemented");
+        return false;
     }
 
-    // --------------------------------------------------------------------------------------------//
-    //
-    // --------------------------------------------------------------------------------------------//
     @Override
-    public InstallUpdateDTO getInstallMain(int deviceId) {
-        DeviceMainEntity deviceMainEntity = repoDeviceMain.findById(deviceId).get();
-        InstallMainEntity installMainEntity = repoInstallMain.findByDeviceId(deviceMainEntity);
+    public InstallUpdateDTO getInstallMain(int deviceid) {
+        log.warn("getInstallMain: persistence not implemented (deviceId={})", deviceid);
+        return new InstallUpdateDTO();
+    }
 
-        InstallUpdateDTO dto = new InstallUpdateDTO();
-        dto.setIndex(null);
-        dto.setId(installMainEntity.getId());
-        dto.setDeviceUpperId(installMainEntity.getDeviceUpperId());
-        dto.setScaleX(installMainEntity.getScaleX());
-        dto.setScaleY(installMainEntity.getScaleY());
-        dto.setStatus(installMainEntity.getStatus());
-        dto.setInsertDatetime(installMainEntity.getInsertDatetime());
-        dto.setUpdateDatetime(installMainEntity.getUpdateDatetime());
-        dto.setDeviceLevel(installMainEntity.getDeviceLevel());
-        dto.setProjectId(installMainEntity.getProjectId().getId());
-        dto.setDeviceId(installMainEntity.getDeviceId().getId());
-        dto.setIsDelete(installMainEntity.getIsDelete());
+    @Override
+    public InstallDetailDTO getInstallDetailInfo(int installMainId) throws DbDataNotFoundException {
+        throw new DbDataNotFoundException("install detail persistence not implemented");
+    }
 
-        return dto;
+    @Override
+    public boolean putInstallDetailInfo(InstallDetailDTO dto) throws DbDataNotFoundException {
+        throw new DbDataNotFoundException("install detail persistence not implemented");
     }
 
     // --------------------------------------------------------------------------------------------//
@@ -718,89 +515,6 @@ public class DbServiceImpl implements DbService {
                 });
 
         return listDto;
-    }
-
-    // --------------------------------------------------------------------------------------------//
-    //
-    // --------------------------------------------------------------------------------------------//
-    @Override
-    public InstallDetailDTO getInstallDetailInfo(int installMainId) throws DbDataNotFoundException {
-
-        InstallMainEntity installMainEntity = repoInstallMain.findById(installMainId).get();
-        if (installMainEntity == null)
-            throw new DbDataNotFoundException("InstallMainEntity Not Found Exception");
-
-        InstallDetailEntity installDetailEntity = repoInstallDetail.findByInstallMainId(installMainEntity);
-        if (installDetailEntity == null)
-            throw new DbDataNotFoundException("InstallDetailEntity Not Found Exception");
-
-        InstallDetailDTO dto = new InstallDetailDTO();
-        dto.setId(installDetailEntity.getId());
-        dto.setCamNum(installDetailEntity.getCamNum());
-        dto.setLineNum(installDetailEntity.getLineNum());
-        dto.setInstallMainId(installMainEntity.getId());
-
-        return dto;
-    }
-
-    // --------------------------------------------------------------------------------------------//
-    //
-    // --------------------------------------------------------------------------------------------//
-    @Override
-    public boolean putInstallDetailInfo(InstallDetailDTO dto) throws DbDataNotFoundException {
-        InstallMainEntity installMainEntity = repoInstallMain.findById(dto.getInstallMainId()).get();
-        InstallDetailEntity installDetailEntity = repoInstallDetail.findByInstallMainId(installMainEntity);
-
-        if (installDetailEntity == null)
-            throw new DbDataNotFoundException("InstallDetailEntity Not Found Exception");
-
-        try {
-            InstallDetailEntity saveEntity = InstallDetailEntity.builder()
-                    .id(dto.getId())
-                    .camNum(dto.getCamNum())
-                    .lineNum(dto.getLineNum())
-                    .installMainId(installMainEntity)
-                    .build();
-            repoInstallDetail.save(saveEntity);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        }
-
-        return true;
-    }
-
-    public void deleteDevice(int projectId, String serialNum) throws DbDataNotFoundException {
-        ProjectMainEntity projEntity = repoProjectMain.findById(projectId).get();
-        DeviceMainEntity deviceEntity = repoDeviceMain.findBySerialNumber(serialNum).get();
-        Optional<InstallMainEntity> installMainEntity = repoInstallMain.findByProjectIdAndDeviceId(projEntity,
-                deviceEntity);
-
-        if (installMainEntity.isPresent() == false)
-            throw new DbDataNotFoundException("Not Found ProjectId (OR) SerialNumber");
-
-        // device transaction
-
-        // device
-
-    }
-
-    private void deleteHdsRack() {
-
-    }
-
-    private void deleteMod() {
-
-    }
-
-    private void deleteCam() {
-
-    }
-
-    public boolean isProjectAndSerialNum(Optional<InstallMainEntity> installMainEntity) {
-        if (installMainEntity.isPresent())
-            return true;
-        return false;
     }
 
     /// new
